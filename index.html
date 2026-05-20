@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PPDB Online — Sistem Penerimaan Siswa Baru</title>
+    <meta name="description" content="Sistem Pendataan Penerimaan Peserta Didik Baru (PPDB) Online">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Animasi */
+        .fade-in { animation: fadeIn 0.4s ease-in-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .slide-up { animation: slideUp 0.5s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Modal & Utilitas */
+        .modal-backdrop { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+        .hidden-force { display: none !important; }
+        
+        /* Loading Spinner */
+        .spinner { width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Login Background */
+        .login-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #3b82f6 100%);
+            min-height: 100vh;
+        }
+        .login-card {
+            backdrop-filter: blur(20px);
+            background: rgba(255,255,255,0.95);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+        }
+        
+        /* Pulse animation for logo */
+        .pulse-ring { animation: pulseRing 2s ease-in-out infinite; }
+        @keyframes pulseRing {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            50% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+        }
+
+        /* File upload styling */
+        .file-upload-zone {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.2s ease;
+        }
+        .file-upload-zone:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .file-upload-zone.has-file {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        primaryDark: '#1d4ed8',
+                        slate: { 850: '#1e293b' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- LOADING OVERLAY -->
+    <div id="loadingOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center" style="background:rgba(15,23,42,0.7); backdrop-filter:blur(4px);">
+        <div class="text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p id="loadingText" class="text-white font-medium text-sm">Memproses...</p>
+        </div>
+    </div>
+
+    <!-- =======================
+         VIEW 0: LOGIN
+         ======================= -->
+    <div id="view-login" class="login-bg flex items-center justify-center p-4">
+        <div class="login-card rounded-2xl w-full max-w-md overflow-hidden slide-up">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-8 text-center">
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-white font-extrabold text-3xl mx-auto mb-4 pulse-ring">P</div>
+                <h1 class="text-2xl font-bold text-white">PPDB Online</h1>
+                <p class="text-blue-100 text-sm mt-1">Sistem Penerimaan Peserta Didik Baru</p>
+            </div>
+            
+            <!-- Form -->
+            <div class="p-8">
+                <h2 class="text-lg font-bold text-slate-800 mb-1">Masuk ke Sistem</h2>
+                <p class="text-sm text-slate-500 mb-6">Silakan login dengan akun admin Anda.</p>
+                
+                <div id="loginError" class="hidden mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700 font-medium"></div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Username</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                            </span>
+                            <input type="text" id="loginUsername" placeholder="Masukkan username" 
+                                class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all"
+                                onkeydown="if(event.key==='Enter')document.getElementById('loginPassword').focus()">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                            </span>
+                            <input type="password" id="loginPassword" placeholder="Masukkan password" 
+                                class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all"
+                                onkeydown="if(event.key==='Enter')app.handleLogin()">
+                        </div>
+                    </div>
+                    <button onclick="app.handleLogin()" id="loginBtn"
+                        class="w-full py-3 bg-primary hover:bg-primaryDark text-white font-bold rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 mt-2">
+                        Masuk
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================
+         1. NAVBAR
+         ======================= -->
+    <nav id="mainNavbar" class="bg-white shadow-md sticky top-0 z-50 border-b border-slate-200 hidden-force">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <!-- Logo -->
+                <div class="flex items-center cursor-pointer" onclick="app.switchView('form')">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-sm mr-3">P</div>
+                    <div class="hidden sm:block">
+                        <span class="font-bold text-xl text-slate-900 leading-tight block">PPDB Online</span>
+                        <span class="text-xs text-slate-500 font-medium">Sistem Penerimaan Siswa Baru</span>
+                    </div>
+                </div>
+
+                <!-- Menu -->
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <button id="nav-btn-form" onclick="app.switchView('form')" class="hidden md:flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-primary text-white shadow-sm hover:bg-primaryDark">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Daftar Baru
+                    </button>
+                    <button id="nav-btn-data" onclick="app.switchView('data')" class="flex items-center px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:bg-slate-100 border border-slate-200">
+                        <svg class="w-4 h-4 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        <span class="hidden sm:inline">Lihat Data</span>
+                        <span class="sm:hidden">Data</span>
+                    </button>
+                    
+                    <!-- Admin Info & Logout -->
+                    <div class="flex items-center pl-2 sm:pl-4 border-l border-slate-200">
+                        <span id="adminNameDisplay" class="text-xs sm:text-sm font-medium text-slate-600 mr-2 hidden sm:inline"></span>
+                        <button onclick="app.handleLogout()" title="Keluar" class="flex items-center px-2 sm:px-3 py-2 rounded-lg text-sm font-medium text-red-500 hover:bg-red-50 transition-colors">
+                            <svg class="w-4 h-4 sm:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                            <span class="hidden sm:inline">Keluar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- =======================
+         2. MAIN CONTENT
+         ======================= -->
+    <main id="mainContent" class="flex-grow container mx-auto px-4 py-8 relative hidden-force">
+
+        <!-- VIEW 1: FORMULIR PENDAFTARAN -->
+        <div id="view-form" class="max-w-4xl mx-auto fade-in">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-slate-200">
+                <div class="bg-gradient-to-r from-primary to-blue-600 px-8 py-6">
+                    <h2 class="text-2xl font-bold text-white">Formulir Pendaftaran</h2>
+                    <p class="text-blue-100 mt-1 text-sm">Isi data siswa. Unggah dokumen bersifat opsional saat pendaftaran.</p>
+                </div>
+                
+                <div class="p-6 sm:p-8">
+                    <form id="registrationForm" onsubmit="app.handleSubmit(event)" novalidate>
+                        <!-- Data Diri -->
+                        <div class="mb-10">
+                            <h3 class="text-lg font-semibold text-slate-800 mb-6 border-b pb-2 border-slate-100">1. Data Diri Siswa</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+                                    <input type="text" id="namaLengkap" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none transition-all">
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib diisi.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">NISN <span class="text-red-500">*</span></label>
+                                    <input type="number" id="nisn" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none transition-all">
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib diisi.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Asal Sekolah <span class="text-red-500">*</span></label>
+                                    <input type="text" id="asalSekolah" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none transition-all">
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib diisi.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">No. WhatsApp <span class="text-red-500">*</span></label>
+                                    <input type="tel" id="whatsapp" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none transition-all">
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib diisi.</p>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Jalur Pendaftaran <span class="text-red-500">*</span></label>
+                                    <select id="jalurPendaftaran" required onchange="app.handleJalurChange()" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none bg-white">
+                                        <option value="" disabled selected>-- Pilih Jalur Pendaftaran --</option>
+                                        <option value="domisili">Jalur Domisili</option>
+                                        <option value="afirmasi">Jalur Afirmasi</option>
+                                        <option value="mutasi">Jalur Mutasi</option>
+                                        <option value="prestasi">Jalur Prestasi</option>
+                                    </select>
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib dipilih.</p>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Alamat Lengkap <span class="text-red-500">*</span></label>
+                                    <textarea id="alamat" rows="3" required class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary outline-none"></textarea>
+                                    <p class="text-xs text-red-500 mt-1 hidden error-msg">Wajib diisi.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dokumen Dinamis -->
+                        <div id="documentSection" class="mb-8 hidden border-t border-slate-100 pt-6">
+                            <h3 class="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                                <span class="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-2 text-xs">2</span>
+                                Unggah Dokumen <span class="text-xs font-normal text-slate-500 ml-2">(Opsional)</span>
+                            </h3>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                                <p class="text-sm text-blue-700"><strong>Jalur:</strong> <span id="selectedPathLabel" class="font-semibold"></span></p>
+                                <p class="text-xs text-blue-600 mt-1">Maks. 1MB per file. Format: PDF, JPG, PNG.</p>
+                            </div>
+                            <div id="documentGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                        </div>
+
+                        <div class="flex justify-end pt-4">
+                            <button type="submit" id="submitBtn" class="px-8 py-3 bg-primary hover:bg-primaryDark text-white font-bold rounded-lg shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                                Simpan Pendaftaran
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: DATA SISWA -->
+        <div id="view-data" class="hidden-force fade-in">
+            <div class="bg-white rounded-xl shadow-lg border border-slate-200 min-h-[600px] flex flex-col">
+                <!-- Header -->
+                <div class="px-6 py-5 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Data Siswa Terdaftar</h2>
+                        <p class="text-slate-500 text-xs">Klik "Lengkapi Data" untuk mengedit dokumen, atau "Hapus" untuk menghapus siswa.</p>
+                    </div>
+                    <button onclick="app.switchView('form')" class="w-full sm:w-auto px-5 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 shadow-sm transition-colors">
+                        + Daftar Siswa Baru
+                    </button>
+                </div>
+
+                <!-- Tabel -->
+                <div class="overflow-x-auto p-4 flex-grow">
+                    <table class="min-w-full divide-y divide-slate-200">
+                        <thead class="bg-slate-50">
+                            <tr>
+                                <th class="px-4 sm:px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Siswa</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider hidden sm:table-cell">No. Daftar</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Jalur</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider w-1/4">Dokumen</th>
+                                <th class="px-4 sm:px-6 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody" class="bg-white divide-y divide-slate-200"></tbody>
+                    </table>
+                    
+                    <!-- Empty State -->
+                    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+                        <svg class="w-16 h-16 text-slate-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        <h3 class="text-lg font-medium text-slate-900">Belum ada data</h3>
+                        <p class="text-slate-500">Silakan daftarkan siswa baru melalui formulir.</p>
+                    </div>
+                    
+                    <!-- Loading State untuk tabel -->
+                    <div id="tableLoading" class="hidden flex-col items-center justify-center py-20 text-center">
+                        <div class="w-10 h-10 border-4 border-slate-200 border-t-primary rounded-full animate-spin mb-4"></div>
+                        <p class="text-slate-500 text-sm">Memuat data siswa...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- =======================
+         3. MODAL EDIT DOKUMEN
+         ======================= -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 modal-backdrop transition-opacity" onclick="app.closeModal()"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-2xl transition-all w-full max-w-2xl border border-slate-200 slide-up">
+                    <!-- Header Modal -->
+                    <div class="bg-gradient-to-r from-primary to-blue-600 px-6 py-4 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Kelengkapan Dokumen</h3>
+                            <p id="modalStudentInfo" class="text-blue-100 text-xs mt-0.5"></p>
+                        </div>
+                        <button onclick="app.closeModal()" class="text-white/70 hover:text-white transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <!-- Body Modal -->
+                    <div class="bg-white px-6 py-4">
+                        <p class="text-sm text-slate-600 mb-4">Centang dokumen yang sudah dikumpulkan. Anda juga bisa langsung upload file.</p>
+                        <div id="modalDocList" class="space-y-2 max-h-[400px] overflow-y-auto pr-1"></div>
+                    </div>
+                    
+                    <!-- Footer Modal -->
+                    <div class="bg-slate-50 px-6 py-4 flex flex-row-reverse gap-3 border-t border-slate-100">
+                        <button type="button" onclick="app.saveDocumentChanges()" id="modalSaveBtn" class="px-5 py-2.5 bg-primary text-white font-semibold rounded-lg shadow hover:bg-primaryDark transition-colors">
+                            Simpan Perubahan
+                        </button>
+                        <button type="button" onclick="app.closeModal()" class="px-5 py-2.5 bg-white border border-slate-300 text-slate-700 font-semibold rounded-lg hover:bg-slate-50 transition-colors">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2"></div>
+
+    <!-- =======================
+         JAVASCRIPT
+         ======================= -->
+    <script>
+    // ========================
+    // KONFIGURASI
+    // ========================
+    const CONFIG = {
+        API_URL: 'https://script.google.com/macros/s/AKfycbzKbF0qOg4Ly9vhoGtnmXuBSot7CLO8kWGtrn-1cWw1GXTGZSU47dX5jCvqvnbDyYzz/exec', // Ganti dengan URL deploy Google Apps Script
+        MAX_FILE_SIZE: 1 * 1024 * 1024 // 1MB
+    };
+
+    // ========================
+    // HELPER FUNCTIONS
+    // ========================
+    
+    /**
+     * Konversi file ke base64
+     */
+    function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const base64 = reader.result.split(',')[1]; // Hapus prefix "data:..."
+                resolve({
+                    name: file.name,
+                    mimeType: file.type,
+                    base64: base64
+                });
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    /**
+     * Wrapper untuk API call
+     */
+    async function apiCall(action, params = {}, method = 'POST') {
+        const token = sessionStorage.getItem('ppdb_token');
+        
+        try {
+            let response;
+            if (method === 'GET') {
+                const url = new URL(CONFIG.API_URL);
+                url.searchParams.set('action', action);
+                url.searchParams.set('token', token || '');
+                Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
+                response = await fetch(url.toString());
+            } else {
+                response = await fetch(CONFIG.API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain' }, // GAS requirement
+                    body: JSON.stringify({ action, token, ...params })
+                });
+            }
+            
+            const data = await response.json();
+            
+            // Cek unauthorized
+            if (data.code === 401 || data.message === 'Unauthorized') {
+                sessionStorage.clear();
+                app.switchView('login');
+                app.showToast('Sesi telah berakhir. Silakan login kembali.', 'error');
+                throw new Error('Unauthorized');
+            }
+            
+            return data;
+        } catch (err) {
+            if (err.message === 'Unauthorized') throw err;
+            console.error('API Error:', err);
+            throw new Error('Gagal terhubung ke server. Periksa koneksi internet Anda.');
+        }
+    }
+
+    // ========================
+    // APP UTAMA
+    // ========================
+    const app = {
+        // Persyaratan Dokumen (sama dengan backend)
+        documentRequirements: {
+            domisili: [
+                { id: 'doc_akta', label: 'Akta Kelahiran' }, { id: 'doc_ijasah', label: 'Ijasah' },
+                { id: 'doc_kk', label: 'Kartu Keluarga' }, { id: 'doc_pernyataan', label: 'Surat Pernyataan Keabsahan' },
+                { id: 'doc_bukti', label: 'Bukti Pendaftaran Online' }, { id: 'doc_foto', label: 'Pas Foto' },
+                { id: 'doc_tka', label: 'Sertifikat TKA' }, { id: 'doc_surat_domisili', label: 'Surat Domisili' }
+            ],
+            afirmasi: [
+                { id: 'doc_akta', label: 'Akta Kelahiran' }, { id: 'doc_ijasah', label: 'Ijasah' },
+                { id: 'doc_kk', label: 'Kartu Keluarga' }, { id: 'doc_kip_kks', label: 'KIP / KKS' },
+                { id: 'doc_pernyataan_absah', label: 'Surat Pernyataan Keabsahan' },
+                { id: 'doc_pernyataan_disabilitas', label: 'Surat Pernyataan Disabilitas' },
+                { id: 'doc_psikolog', label: 'Surat Keterangan Psikolog' }
+            ],
+            mutasi: [
+                { id: 'doc_akta', label: 'Akta Kelahiran' }, { id: 'doc_ijasah', label: 'Ijasah' },
+                { id: 'doc_kk_badung', label: 'Kartu Keluarga Badung' }, { id: 'doc_pernyataan_absah', label: 'Surat Pernyataan Keabsahan' },
+                { id: 'doc_domisili_baru', label: 'Surat Keterangan Domisili Baru' },
+                { id: 'doc_sk_penugasan', label: 'SK Penugasan' }
+            ],
+            prestasi: [
+                { id: 'doc_akta', label: 'Akta Kelahiran' }, { id: 'doc_ijasah', label: 'Ijasah' },
+                { id: 'doc_kk_badung', label: 'Kartu Keluarga Badung' }, { id: 'doc_pernyataan_absah', label: 'Surat Pernyataan Keabsahan' },
+                { id: 'doc_tka', label: 'Sertifikat TKA' }, { id: 'doc_piagam', label: 'Piagam Lomba + SK Pemenang' }
+            ]
+        },
+
+        state: {
+            students: [],
+            currentEditingId: null,
+            token: null,
+            adminName: null
+        },
+
+        // ==================
+        // INIT
+        // ==================
+        init: function() {
+            const token = sessionStorage.getItem('ppdb_token');
+            const name = sessionStorage.getItem('ppdb_admin_name');
+            
+            if (token) {
+                this.state.token = token;
+                this.state.adminName = name;
+                this.showApp();
+                this.switchView('form');
+            } else {
+                this.switchView('login');
+            }
+        },
+
+        showApp: function() {
+            document.getElementById('mainNavbar').classList.remove('hidden-force');
+            document.getElementById('mainContent').classList.remove('hidden-force');
+            document.getElementById('adminNameDisplay').textContent = this.state.adminName || 'Admin';
+        },
+
+        hideApp: function() {
+            document.getElementById('mainNavbar').classList.add('hidden-force');
+            document.getElementById('mainContent').classList.add('hidden-force');
+        },
+
+        // ==================
+        // LOGIN / LOGOUT
+        // ==================
+        handleLogin: async function() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+            const loginBtn = document.getElementById('loginBtn');
+            
+            errorDiv.classList.add('hidden');
+            
+            if (!username || !password) {
+                errorDiv.textContent = 'Username dan password wajib diisi.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Memproses...';
+            
+            try {
+                const res = await apiCall('login', { username, password });
+                
+                if (res.success) {
+                    sessionStorage.setItem('ppdb_token', res.token);
+                    sessionStorage.setItem('ppdb_admin_name', res.namaLengkap);
+                    this.state.token = res.token;
+                    this.state.adminName = res.namaLengkap;
+                    
+                    this.showApp();
+                    this.switchView('form');
+                    this.showToast(`Selamat datang, ${res.namaLengkap}!`, 'success');
+                } else {
+                    errorDiv.textContent = res.message || 'Login gagal.';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    errorDiv.textContent = 'Gagal terhubung ke server. Periksa konfigurasi API_URL.';
+                    errorDiv.classList.remove('hidden');
+                }
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Masuk';
+            }
+        },
+
+        handleLogout: async function() {
+            if (!confirm('Apakah Anda yakin ingin keluar?')) return;
+            
+            try {
+                await apiCall('logout', {});
+            } catch (e) { /* ignore */ }
+            
+            sessionStorage.clear();
+            this.state.token = null;
+            this.state.adminName = null;
+            this.state.students = [];
+            this.hideApp();
+            this.switchView('login');
+            
+            // Reset login form
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+        },
+
+        // ==================
+        // NAVIGASI
+        // ==================
+        switchView: function(viewName) {
+            const viewLogin = document.getElementById('view-login');
+            const viewForm = document.getElementById('view-form');
+            const viewData = document.getElementById('view-data');
+            const btnForm = document.getElementById('nav-btn-form');
+            const btnData = document.getElementById('nav-btn-data');
+
+            const activeClass = "bg-primary text-white shadow-sm hover:bg-primaryDark";
+            const inactiveClass = "text-slate-600 hover:bg-slate-100 border border-slate-200";
+
+            if (viewName === 'login') {
+                viewLogin.classList.remove('hidden-force');
+                viewForm.classList.add('hidden-force');
+                viewData.classList.add('hidden-force');
+                this.hideApp();
+            } else if (viewName === 'form') {
+                viewLogin.classList.add('hidden-force');
+                viewForm.classList.remove('hidden-force');
+                viewData.classList.add('hidden-force');
+                btnForm.className = `hidden md:flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeClass}`;
+                btnData.className = `flex items-center px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${inactiveClass}`;
+            } else if (viewName === 'data') {
+                viewLogin.classList.add('hidden-force');
+                viewForm.classList.add('hidden-force');
+                viewData.classList.remove('hidden-force');
+                btnForm.className = `hidden md:flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors ${inactiveClass}`;
+                btnData.className = `flex items-center px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeClass}`;
+                this.loadStudents();
+            }
+            window.scrollTo(0, 0);
+        },
+
+        // ==================
+        // FORM
+        // ==================
+        handleJalurChange: function() {
+            const select = document.getElementById('jalurPendaftaran');
+            const val = select.value;
+            const section = document.getElementById('documentSection');
+            const grid = document.getElementById('documentGrid');
+            const label = document.getElementById('selectedPathLabel');
+
+            if (this.documentRequirements[val]) {
+                label.textContent = select.options[select.selectedIndex].text;
+                grid.innerHTML = '';
+                
+                this.documentRequirements[val].forEach(doc => {
+                    grid.insertAdjacentHTML('beforeend', `
+                        <div class="fade-in">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">${doc.label}</label>
+                            <input type="file" id="${doc.id}" accept=".pdf,.jpg,.jpeg,.png"
+                                onchange="app.handleFileSelect(this, '${doc.id}')" 
+                                class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-200 rounded-lg p-2"/>
+                            <p class="mt-1 text-xs text-slate-400" id="hint-${doc.id}">Belum ada file (maks 1MB)</p>
+                        </div>
+                    `);
+                });
+                section.classList.remove('hidden');
+            }
+        },
+
+        handleFileSelect: function(input, docId) {
+            const hint = document.getElementById(`hint-${docId}`);
+            if (input.files[0]) {
+                if (input.files[0].size > CONFIG.MAX_FILE_SIZE) {
+                    hint.textContent = '❌ File terlalu besar! Maks 1MB';
+                    hint.className = 'mt-1 text-xs text-red-500 font-bold';
+                    input.value = '';
+                    return;
+                }
+                const sizeMB = (input.files[0].size / 1024 / 1024).toFixed(2);
+                hint.textContent = `✅ ${input.files[0].name} (${sizeMB} MB)`;
+                hint.className = 'mt-1 text-xs text-green-600 font-bold';
+            } else {
+                hint.textContent = 'Belum ada file (maks 1MB)';
+                hint.className = 'mt-1 text-xs text-slate-400';
+            }
+        },
+
+        handleSubmit: async function(e) {
+            e.preventDefault();
+            
+            // Validasi field wajib
+            let isValid = true;
+            const requiredInputs = document.querySelectorAll('#registrationForm [required]');
+            requiredInputs.forEach(input => {
+                const errMsg = input.closest('div').querySelector('.error-msg');
+                if (!input.value.trim()) {
+                    isValid = false;
+                    input.classList.add('border-red-500');
+                    if (errMsg) errMsg.classList.remove('hidden');
+                } else {
+                    input.classList.remove('border-red-500');
+                    if (errMsg) errMsg.classList.add('hidden');
+                }
+            });
+            if (!isValid) return this.showToast('Lengkapi semua data wajib!', 'error');
+
+            const jalur = document.getElementById('jalurPendaftaran').value;
+            const docsList = this.documentRequirements[jalur] || [];
+            
+            // Validasi ukuran file
+            for (const doc of docsList) {
+                const input = document.getElementById(doc.id);
+                if (input && input.files[0] && input.files[0].size > CONFIG.MAX_FILE_SIZE) {
+                    return this.showToast(`File "${doc.label}" melebihi 1MB!`, 'error');
+                }
+            }
+
+            // Konversi file ke base64
+            this.showLoading('Mengirim data pendaftaran...');
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            
+            try {
+                const files = {};
+                for (const doc of docsList) {
+                    const input = document.getElementById(doc.id);
+                    if (input && input.files[0]) {
+                        this.updateLoadingText(`Memproses file: ${doc.label}...`);
+                        files[doc.id] = await fileToBase64(input.files[0]);
+                    }
+                }
+
+                this.updateLoadingText('Menyimpan ke database...');
+                const res = await apiCall('register', {
+                    namaLengkap: document.getElementById('namaLengkap').value.trim(),
+                    nisn: document.getElementById('nisn').value.trim(),
+                    asalSekolah: document.getElementById('asalSekolah').value.trim(),
+                    whatsapp: document.getElementById('whatsapp').value.trim(),
+                    jalurPendaftaran: jalur,
+                    alamat: document.getElementById('alamat').value.trim(),
+                    files: files
+                });
+
+                if (res.success) {
+                    document.getElementById('registrationForm').reset();
+                    document.getElementById('documentSection').classList.add('hidden');
+                    this.showToast(`Pendaftaran berhasil! No: ${res.noPendaftaran}`, 'success');
+                    this.switchView('data');
+                } else {
+                    this.showToast(res.message || 'Pendaftaran gagal!', 'error');
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    this.showToast(err.message || 'Terjadi kesalahan!', 'error');
+                }
+            } finally {
+                this.hideLoading();
+                submitBtn.disabled = false;
+            }
+        },
+
+        // ==================
+        // DATA TABLE
+        // ==================
+        loadStudents: async function() {
+            const tbody = document.getElementById('studentTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const tableLoading = document.getElementById('tableLoading');
+            
+            tbody.innerHTML = '';
+            emptyState.style.display = 'none';
+            tableLoading.style.display = 'flex';
+            
+            try {
+                const res = await apiCall('getAll', {}, 'GET');
+                
+                if (res.success) {
+                    this.state.students = res.data || [];
+                    this.renderTable();
+                } else {
+                    this.showToast(res.message || 'Gagal memuat data!', 'error');
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    this.showToast('Gagal memuat data siswa.', 'error');
+                }
+            } finally {
+                tableLoading.style.display = 'none';
+            }
+        },
+
+        renderTable: function() {
+            const tbody = document.getElementById('studentTableBody');
+            const emptyState = document.getElementById('emptyState');
+            tbody.innerHTML = '';
+
+            if (this.state.students.length === 0) {
+                emptyState.style.display = 'flex';
+                return;
+            }
+            emptyState.style.display = 'none';
+
+            this.state.students.forEach(siswa => {
+                const docsNeeded = (this.documentRequirements[siswa.jalur] || []).length;
+                const docsHave = Object.values(siswa.dokumen || {}).filter(v => v === true).length;
+                const percentage = docsNeeded === 0 ? 0 : Math.round((docsHave / docsNeeded) * 100);
+                
+                let badgeBg = percentage === 100 ? 'bg-green-100 text-green-800' : (percentage === 0 ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
+                let barBg = percentage === 100 ? 'bg-green-500' : (percentage === 0 ? 'bg-red-500' : 'bg-yellow-500');
+
+                const jalurLabel = {
+                    domisili: 'Domisili', afirmasi: 'Afirmasi',
+                    mutasi: 'Mutasi', prestasi: 'Prestasi'
+                }[siswa.jalur] || siswa.jalur;
+
+                tbody.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-4 sm:px-6 py-4">
+                            <div class="font-bold text-slate-900">${this.escapeHtml(siswa.nama)}</div>
+                            <div class="text-xs text-slate-500">${this.escapeHtml(siswa.sekolah)} • NISN: ${this.escapeHtml(siswa.nisn)}</div>
+                        </td>
+                        <td class="px-4 sm:px-6 py-4 hidden sm:table-cell">
+                            <span class="text-xs font-mono font-bold text-primary bg-blue-50 px-2 py-1 rounded">${this.escapeHtml(siswa.noPendaftaran || '-')}</span>
+                        </td>
+                        <td class="px-4 sm:px-6 py-4">
+                            <span class="text-sm font-medium text-slate-700">${jalurLabel}</span>
+                        </td>
+                        <td class="px-4 sm:px-6 py-4 align-middle">
+                            <div class="flex items-center mb-1">
+                                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeBg} mr-2">${percentage === 100 ? 'Lengkap' : docsHave + '/' + docsNeeded}</span>
+                                <span class="text-xs font-bold text-slate-500">${percentage}%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-1.5">
+                                <div class="${barBg} h-1.5 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                            </div>
+                        </td>
+                        <td class="px-4 sm:px-6 py-4 text-right">
+                            <div class="flex justify-end gap-2">
+                                <button onclick="app.openEditModal('${siswa.id}')" class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-bold rounded text-white bg-primary hover:bg-primaryDark transition-colors shadow-sm">
+                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                    <span class="hidden sm:inline">Lengkapi</span>
+                                </button>
+                                <button onclick="app.deleteStudent('${siswa.id}', '${this.escapeHtml(siswa.nama)}')" class="inline-flex items-center px-3 py-1.5 border border-red-200 text-xs font-bold rounded text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                                    <svg class="w-3 h-3 sm:mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    <span class="hidden sm:inline">Hapus</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        },
+
+        deleteStudent: async function(id, nama) {
+            if (!confirm(`Apakah Anda yakin ingin menghapus data siswa "${nama}"?\n\nData dan file dokumen di Google Drive akan dihapus permanen.`)) return;
+            
+            this.showLoading('Menghapus data siswa...');
+            try {
+                const res = await apiCall('deleteStudent', { siswaId: id });
+                if (res.success) {
+                    this.showToast('Data siswa berhasil dihapus.', 'success');
+                    this.loadStudents();
+                } else {
+                    this.showToast(res.message || 'Gagal menghapus!', 'error');
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    this.showToast('Gagal menghapus data siswa.', 'error');
+                }
+            } finally {
+                this.hideLoading();
+            }
+        },
+
+        // ==================
+        // MODAL EDIT
+        // ==================
+        openEditModal: function(id) {
+            const siswa = this.state.students.find(s => String(s.id) === String(id));
+            if (!siswa) return;
+            this.state.currentEditingId = id;
+
+            // Set header info
+            document.getElementById('modalStudentInfo').textContent = `${siswa.nama} — NISN: ${siswa.nisn} — ${siswa.noPendaftaran || ''}`;
+
+            const container = document.getElementById('modalDocList');
+            container.innerHTML = '';
+            const docs = this.documentRequirements[siswa.jalur] || [];
+            const detail = siswa.dokumenDetail || {};
+
+            docs.forEach(doc => {
+                const isChecked = siswa.dokumen && siswa.dokumen[doc.id] ? true : false;
+                const docDetail = detail[doc.id] || {};
+                const hasFile = docDetail.fileUrl ? true : false;
+                
+                let fileStatusHtml = '';
+                if (hasFile) {
+                    fileStatusHtml = `
+                        <a href="${docDetail.fileUrl}" target="_blank" rel="noopener" 
+                           class="inline-flex items-center text-xs text-green-600 hover:text-green-800 font-medium mt-1">
+                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            Lihat File di Drive
+                        </a>
+                    `;
+                }
+
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="flex items-start p-3 bg-slate-50 hover:bg-white rounded-lg border border-slate-200 hover:border-blue-200 transition-all">
+                        <input type="checkbox" id="check-${doc.id}" value="${doc.id}" ${isChecked ? 'checked' : ''} 
+                            class="h-4 w-4 mt-1 text-primary focus:ring-primary border-gray-300 rounded cursor-pointer">
+                        <div class="ml-3 flex-1">
+                            <label for="check-${doc.id}" class="block text-sm font-medium text-slate-700 cursor-pointer">${doc.label}</label>
+                            ${fileStatusHtml}
+                            <!-- Upload file -->
+                            <div class="mt-2">
+                                <input type="file" id="modal-file-${doc.id}" accept=".pdf,.jpg,.jpeg,.png"
+                                    onchange="app.handleModalFileUpload('${id}', '${doc.id}', this)"
+                                    class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                                <p class="text-xs text-slate-400 mt-0.5" id="modal-hint-${doc.id}">${hasFile ? '✅ File sudah ada. Upload ulang untuk mengganti.' : 'Upload file (maks 1MB)'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            });
+            
+            document.getElementById('editModal').classList.remove('hidden');
+        },
+
+        closeModal: function() {
+            document.getElementById('editModal').classList.add('hidden');
+            this.state.currentEditingId = null;
+        },
+
+        handleModalFileUpload: async function(siswaId, docId, input) {
+            const hint = document.getElementById(`modal-hint-${docId}`);
+            
+            if (!input.files[0]) return;
+            
+            if (input.files[0].size > CONFIG.MAX_FILE_SIZE) {
+                hint.textContent = '❌ File terlalu besar! Maks 1MB';
+                hint.className = 'text-xs text-red-500 font-bold mt-0.5';
+                input.value = '';
+                return;
+            }
+            
+            hint.textContent = '⏳ Mengunggah file...';
+            hint.className = 'text-xs text-blue-600 font-bold mt-0.5';
+            
+            try {
+                const fileData = await fileToBase64(input.files[0]);
+                const res = await apiCall('uploadDoc', {
+                    siswaId: siswaId,
+                    docId: docId,
+                    fileName: fileData.name,
+                    mimeType: fileData.mimeType,
+                    base64Data: fileData.base64
+                });
+                
+                if (res.success) {
+                    hint.textContent = '✅ File berhasil diunggah!';
+                    hint.className = 'text-xs text-green-600 font-bold mt-0.5';
+                    
+                    // Auto-check checkbox
+                    const checkbox = document.getElementById(`check-${docId}`);
+                    if (checkbox) checkbox.checked = true;
+                    
+                    this.showToast('File berhasil diunggah!', 'success');
+                } else {
+                    hint.textContent = '❌ Gagal: ' + (res.message || 'Error');
+                    hint.className = 'text-xs text-red-500 font-bold mt-0.5';
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    hint.textContent = '❌ Gagal mengunggah file.';
+                    hint.className = 'text-xs text-red-500 font-bold mt-0.5';
+                }
+            }
+        },
+
+        saveDocumentChanges: async function() {
+            if (!this.state.currentEditingId) return;
+            
+            const siswa = this.state.students.find(s => String(s.id) === String(this.state.currentEditingId));
+            if (!siswa) return;
+
+            const docs = this.documentRequirements[siswa.jalur] || [];
+            const documents = docs.map(doc => {
+                const checkbox = document.getElementById(`check-${doc.id}`);
+                return { docId: doc.id, uploaded: checkbox ? checkbox.checked : false };
+            });
+
+            const saveBtn = document.getElementById('modalSaveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Menyimpan...';
+            
+            try {
+                const res = await apiCall('updateDocStatus', {
+                    siswaId: this.state.currentEditingId,
+                    documents: documents
+                });
+
+                if (res.success) {
+                    this.closeModal();
+                    this.showToast('Data kelengkapan diperbarui!', 'success');
+                    this.loadStudents();
+                } else {
+                    this.showToast(res.message || 'Gagal menyimpan!', 'error');
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    this.showToast('Gagal menyimpan perubahan.', 'error');
+                }
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Simpan Perubahan';
+            }
+        },
+
+        // ==================
+        // UTILITIES
+        // ==================
+        showLoading: function(text) {
+            document.getElementById('loadingText').textContent = text || 'Memproses...';
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        },
+
+        hideLoading: function() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        },
+
+        updateLoadingText: function(text) {
+            document.getElementById('loadingText').textContent = text;
+        },
+
+        escapeHtml: function(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        },
+
+        showToast: function(msg, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-800' : 'bg-red-600';
+            const icon = type === 'success' 
+                ? '<svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>'
+                : '<svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            
+            toast.className = `${bg} text-white px-5 py-3.5 rounded-lg shadow-2xl flex items-center transform transition-all duration-300 translate-y-10 opacity-0 min-w-[300px] max-w-md`;
+            toast.innerHTML = `${icon}<span class="font-medium text-sm">${msg}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-10');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    };
+
+    // Start
+    document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
